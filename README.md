@@ -121,6 +121,18 @@ make test      # policy -> unit -> regression -> integration -> e2e -> shell -> 
 make check     # policy + unit + regression
 ```
 
+## Uninstall
+
+```bash
+bash install.sh --uninstall
+omarchy plugin remove Maximilian-Maag.calendar
+```
+
+`--uninstall` removes the CLI symlink (`OMARCHY_CALENDAR_BIN`, `/usr/local/bin` by
+default), the `calendar-bindings.lua` fragment and the `require` line it added to
+`hyprland.lua`. It leaves the plugin checkout in place; `omarchy plugin remove`
+deletes that.
+
 ## Licence
 
 MIT.
