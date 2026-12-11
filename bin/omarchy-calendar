@@ -1119,7 +1119,16 @@ def _events_from_ics(data, cal_id):
         uid = props.get("UID", [("", [])])[0][0]
         if not uid:
             continue
-        start = ics_datetime(*props["DTSTART"][0]) if props.get("DTSTART") else None
+        if props.get("DTSTART"):
+            # One fetched event with an out-of-range or malformed DTSTART (20241301, a
+            # truncated stamp) used to raise out of here and take the whole listing with
+            # it; skip that event, as the DTEND branch below already does.
+            try:
+                start = ics_datetime(*props["DTSTART"][0])
+            except (TypeError, ValueError):
+                continue
+        else:
+            start = None
         if start is None:
             continue
         start_dt, allday, floating = start

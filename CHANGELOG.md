@@ -2,6 +2,15 @@
 
 All notable changes to omarchy-calendar are documented here.
 
+## [0.3.8] — 2026-12-11
+
+### Fixed
+- **One event with a malformed `DTSTART` no longer hides the whole calendar.** `_events_from_ics`
+  guarded `DTEND` but called `ics_datetime` on `DTSTART` bare, so an out-of-range stamp
+  (`20241301T090000Z`) or a truncated one raised out of the function: `list` and `combine` died with
+  a traceback, and the events already parsed for that store were lost with it. The `DTSTART` call is
+  now wrapped like the `DTEND` one and the bad VEVENT is skipped (#13).
+
 ## [0.3.7] — 2026-12-11
 
 ### Fixed
