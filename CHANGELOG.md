@@ -2,6 +2,17 @@
 
 All notable changes to omarchy-calendar are documented here.
 
+## [0.3.7] — 2026-12-11
+
+### Fixed
+- **The profile-finder unit test no longer reads the host's `~/.thunderbird`** (#11).
+  `test_find_profile_ignores_non_default_dirs_without_ini` redirected only `XDG_CONFIG_HOME`, so
+  `find_profile()`'s second base — `pathlib.Path.home() / ".thunderbird"` — was the real home and the
+  case failed on every machine that has a Thunderbird profile, including this one: `make check` was
+  red on `master` before any change. The test now points `HOME` at the same throwaway tree, and a new
+  case pins the `~/.thunderbird` fallback at a fixture home so the isolation cannot hide a dead
+  fallback.
+
 ## [0.3.6] — 2026-11-15
 
 ### Added
