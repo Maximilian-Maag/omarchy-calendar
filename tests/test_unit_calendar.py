@@ -610,11 +610,25 @@ class ProfileFinderMoreTests(unittest.TestCase):
             self.assertEqual(cal.find_profile(), base / "profile-x")
 
     def test_find_profile_ignores_non_default_dirs_without_ini(self):
+        # Both bases find_profile() consults must be inert: the XDG one through
+        # XDG_CONFIG_HOME and the ~/.thunderbird fallback through HOME. Redirecting
+        # only the former made this pass or fail by whether the machine running it
+        # happened to have a Thunderbird profile.
         d = tempfile.mkdtemp()
         base = pathlib.Path(d) / "thunderbird"
         (base / "random").mkdir(parents=True)
-        with unittest.mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": d}):
+        with unittest.mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": d, "HOME": d}):
             self.assertIsNone(cal.find_profile())
+
+    def test_find_profile_falls_back_to_home_thunderbird(self):
+        # ...and the fallback is not dead code: with no XDG profile, the default
+        # profile under ~/.thunderbird is still the answer.
+        d = tempfile.mkdtemp()
+        home = pathlib.Path(d) / "home"
+        (home / ".thunderbird" / "x1.default-release").mkdir(parents=True)
+        with unittest.mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(home / ".config"),
+                                                   "HOME": str(home)}):
+            self.assertEqual(cal.find_profile().name, "x1.default-release")
 
     def test_install_section_without_default_does_not_win(self):
         base = self._base("[InstallXYZ]\nLocked=1\n"
