@@ -388,5 +388,34 @@ class MalformedDtendRegression(unittest.TestCase):
         self.assertEqual(evs[0]["end_usecs"] - evs[0]["start_usecs"], 3600 * USECS)
 
 
+class MalformedDtstartRegression(unittest.TestCase):
+    """BUG (#13): the DTEND guard skipped one bad event, but DTSTART was not guarded,
+    so an unparsable or out-of-range DTSTART raised out of _events_from_ics and took
+    the whole listing down — hiding the events that had already parsed.
+    """
+
+    def _ics(self, dtstart, uid="u1"):
+        return ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\n"
+                "UID:%s\r\nSUMMARY:Bad\r\nDTSTART:%s\r\n"
+                "DTEND:20260605T100000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+                % (uid, dtstart))
+
+    def test_unparsable_dtstart_skips_the_event(self):
+        self.assertEqual(cal._events_from_ics(self._ics("not-a-date"), "c"), [])
+
+    def test_out_of_range_dtstart_skips_the_event(self):
+        self.assertEqual(cal._events_from_ics(self._ics("20261301T000000Z"), "c"), [])
+
+    def test_one_bad_dtstart_keeps_the_rest_of_the_calendar(self):
+        two = ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n"
+               "BEGIN:VEVENT\r\nUID:bad\r\nSUMMARY:Bad\r\n"
+               "DTSTART:20261301T000000Z\r\nDTEND:20261301T010000Z\r\nEND:VEVENT\r\n"
+               "BEGIN:VEVENT\r\nUID:good\r\nSUMMARY:Good\r\n"
+               "DTSTART:20260605T090000Z\r\nDTEND:20260605T100000Z\r\nEND:VEVENT\r\n"
+               "END:VCALENDAR\r\n")
+        evs = cal._events_from_ics(two, "c")
+        self.assertEqual([e["id"] for e in evs], ["good"])
+
+
 if __name__ == "__main__":
     unittest.main()
